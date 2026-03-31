@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.tailwindcss.com"></script>
+<title>RecoShop</title>
+</head>
+
+<body class="bg-gray-100">
+
+<!-- NAVBAR -->
+<nav class="bg-black text-white p-4 flex justify-between items-center">
+  <h1 class="text-2xl font-bold">RecoShop 🛒</h1>
+  <input class="w-1/3 p-2 text-black rounded" placeholder="Search products...">
+  <button onclick="loadRec()" class="bg-yellow-400 text-black px-4 py-1 rounded">
+    Recommendations
+  </button>
+</nav>
+
+<!-- SLIDER -->
+<div class="w-full h-60 overflow-hidden">
+  <img id="slider" class="w-full h-60 object-cover">
+</div>
+
+<!-- PRODUCTS -->
+<h2 class="text-2xl font-bold p-4">All Products</h2>
+
+<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 p-6">
+{% for p in products %}
+<div class="bg-white p-4 shadow-lg rounded hover:scale-105 transition">
+
+  <img src="{{p.image}}" 
+onerror="this.src='https://via.placeholder.com/300'" 
+class="w-full h-40 object-cover rounded">
+
+  <h3 class="font-semibold mt-2">{{p.name}}</h3>
+  <p class="text-gray-500">{{p.category}}</p>
+  <p class="text-green-600 font-bold">₹{{p.price}}</p>
+
+  <button onclick="addToCart('{{p.name}}','{{p.image}}',{{p.price}})" 
+    class="bg-yellow-400 w-full py-1 mt-2 rounded hover:bg-yellow-500">
+    Add to Cart
+  </button>
+
+</div>
+{% endfor %}
+</div>
+
+<!-- CART -->
+<h2 class="text-2xl font-bold p-4">🛒 Your Cart</h2>
+
+<div class="p-6 bg-gray-200 rounded m-4">
+  <div id="cart-items"></div>
+
+  <h3 class="mt-4 font-bold">Total: ₹<span id="total">0</span></h3>
+
+  <button onclick="showCheckout()" 
+    class="bg-green-500 text-white px-4 py-2 mt-3 rounded">
+    Checkout
+  </button>
+</div>
+
+<!-- CHECKOUT FORM -->
+<div id="checkout" class="hidden p-6 bg-white m-4 rounded shadow">
+  <h2 class="text-xl font-bold">Order Details</h2>
+
+  <input id="name" placeholder="Name" class="block p-2 border m-2 w-full">
+  <input id="email" placeholder="Email" class="block p-2 border m-2 w-full">
+  <input id="address" placeholder="Address" class="block p-2 border m-2 w-full">
+
+  <button onclick="placeOrder()" class="bg-blue-500 text-white p-2 m-2">
+    Place Order
+  </button>
+</div>
+
+<!-- RECOMMENDED -->
+<h2 class="text-2xl font-bold p-4">Recommended</h2>
+<div id="rec" class="grid grid-cols-1 md:grid-cols-3 gap-6 p-6"></div>
+
+<script>
+let cart = [];
+
+// ADD
+function addToCart(name,image,price){
+  cart.push({name,image,price});
+  updateCart();
+}
+
+// UPDATE
+function updateCart(){
+  let html="";
+  let total=0;
+
+  cart.forEach((item,index)=>{
+    total+=item.price;
+    html+=`
+    <div class="flex justify-between bg-white p-2 m-1 shadow">
+      <img src="${item.image}" width="50">
+      <span>${item.name}</span>
+      <span>₹${item.price}</span>
+      <button onclick="removeItem(${index})" class="text-red-500">X</button>
+    </div>`;
+  });
+
+  document.getElementById("cart-items").innerHTML=html;
+  document.getElementById("total").innerText=total;
+}
+
+// REMOVE
+function removeItem(i){
+  cart.splice(i,1);
+  updateCart();
+}
+
+// SHOW CHECKOUT
+function showCheckout(){
+  document.getElementById("checkout").classList.remove("hidden");
+}
+
+// PLACE ORDER
+function placeOrder(){
+  let name=document.getElementById("name").value;
+  let email=document.getElementById("email").value;
+  let address=document.getElementById("address").value;
+
+  if(!name || !email || !address){
+    alert("Fill all details ❌");
+    return;
+  }
+
+  alert("Order placed successfully 🎉");
+  cart=[];
+  updateCart();
+}
+
+// SLIDER
+let images=[
+"https://images.unsplash.com/photo-1606813907291-d86efa9b94db",
+"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9",
+"https://images.unsplash.com/photo-1542291026-7eec264c27ff"
+];
+
+let i=0;
+setInterval(()=>{
+document.getElementById("slider").src=images[i];
+i=(i+1)%images.length;
+},2000);
+
+// RECOMMEND
+function loadRec(){
+ fetch('/recommend')
+ .then(res=>res.json())
+ .then(data=>{
+  let html="";
+  data.forEach(p=>{
+    html+=`
+    <div class="bg-white p-4 shadow rounded">
+      <img src="${p.image}" class="w-full h-32 object-cover">
+      <h3>${p.name}</h3>
+      <p>₹${p.price}</p>
+    </div>`;
+  });
+  document.getElementById("rec").innerHTML=html;
+ });
+}
+</script>
+
+</body>
+</html>
